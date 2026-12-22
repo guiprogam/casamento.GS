@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editor do convite</title>
+<style>
+*{box-sizing:border-box}body{background:#faf8f1;color:#324a39;max-width:860px;margin:auto;padding:22px;font:16px/1.6 system-ui}h1,h2{font:normal 2.5em Georgia;letter-spacing:-.035em}h2{font-size:1.55em;margin:0 0 10px}section{display:grid;grid-template-columns:32% 1fr;gap:24px;padding:20px;background:white;margin:16px 0;border-radius:18px}aside{min-height:180px;border-radius:12px;background:center/cover}input{display:block;max-width:100%;width:100%;margin-bottom:10px;font:inherit;padding:8px;border:1px solid #bdd0bd;border-radius:8px}button,a{cursor:pointer;font:inherit;color:inherit;background:none;text-decoration:underline;border:0}div{min-width:0}footer{background:#faf8f1;padding:14px 0;position:sticky;bottom:0}footer button{background:#324a39;border-radius:28px;color:white;padding:12px 24px;text-decoration:none}small{display:block} @media(max-width:600px){section{grid-template-columns:1fr}body{padding:10px}}
+</style>
+<h1>Personalize o convite</h1>
+<p>Escolha uma capa e as fotos dos presentes. Use imagens JPG, PNG ou WebP de até 2 MB cada. Cole o endereço completo de cada produto na loja.</p>
+<form><main></main><footer><button>Baixar visual.js</button> <a href="site/index.html" target="_blank">Abrir site salvo ↗</a><small role="status">Substitua visual.js na pasta site e atualize a página para conferir o resultado.</small></footer></form>
+<script src="site/config.js"></script><script src="site/visual.js"></script>
+<script>
+const statusEl=document.querySelector('small'),configs=[],form=document.querySelector('form')
+let lendo=0
+function bloco(p,i){
+ const sec=document.createElement('section')
+ sec.innerHTML='<aside></aside><div><h2></h2><label>Escolher imagem<input type="file" accept="image/jpeg,image/png,image/webp"></label><button type="button">Restaurar imagem original</button></div>'
+ const area=sec.querySelector('aside'),input=sec.querySelector('input'),div=sec.querySelector('div')
+ sec.querySelector('h2').textContent=p?p.nome:'Capa do casamento'
+ let foto=p?visual.itens[p.id]?.foto:visual.capa
+ function exibir(){
+ const src=foto||(p?p.foto:casamento.capa)
+ area.style.background=src?'center/cover url("'+(src.startsWith('data:')||src.startsWith('https://')?'':'site/')+src+'")':p?'url(site/itens.webp) '+(i%2*100)+'% '+(Math.floor(i/2)%2*100)+'% /200% 200%':'center/cover url(site/campo.webp)'
+ }
+ exibir()
+ input.onchange=()=>{
+ const file=input.files[0]
+ if(!file)return
+ if(file.size>2*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){alert('Selecione uma imagem JPG, PNG ou WebP de até 2 MB.');input.value='';return}
+ const reader=new FileReader()
+ lendo++;input.disabled=true;sec.querySelector('button').disabled=true
+ reader.onload=()=>{foto=reader.result;exibir()}
+ reader.onerror=()=>alert('Falha ao ler a foto. Tente outra imagem.')
+ reader.onloadend=()=>{lendo--;input.disabled=false;sec.querySelector('button').disabled=false}
+ reader.readAsDataURL(file)
+ }
+ sec.querySelector('button').onclick=()=>{foto='';input.value='';exibir()}
+ if(p){
+ const label=document.createElement('label'),url=document.createElement('input'),link=document.createElement('a')
+ label.textContent='Link do produto';url.type='url';url.placeholder=p.loja||'https://…';url.pattern='https://.+';url.value=visual.itens[p.id]?.loja||''
+ link.target='_blank';link.rel='noopener noreferrer';link.textContent='Testar link ↗'
+ url.oninput=()=>{link.hidden=!url.value||!url.checkValidity();link.href=link.hidden?'':url.value};url.oninput()
+ label.append(url);div.append(label,link)
+ configs.push(out=>{const item={};if(foto)item.foto=foto;if(url.value)item.loja=url.value;out.itens[p.id]=item})
+ }else configs.push(out=>out.capa=foto||'')
+ document.querySelector('main').append(sec)
+}
+bloco(null);casamento.presentes.forEach(bloco)
+form.onsubmit=e=>{
+ e.preventDefault()
+ if(lendo){statusEl.textContent='Aguarde a leitura das fotos e tente novamente.';return}
+ const out={itens:{}}
+ configs.forEach(fn=>fn(out))
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob(['const visual = '+JSON.stringify(out,null,2)],{type:'text/javascript'}))
+ a.download='visual.js';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ statusEl.textContent='Salve com o nome visual.js dentro da pasta site. Depois, abra o site salvo e publique a atualização no GitHub.'
+}
+</script></html>

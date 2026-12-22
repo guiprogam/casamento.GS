@@ -1,0 +1,1 @@
+const visual = {capa:"",itens:{}}
