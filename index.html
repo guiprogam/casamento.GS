@@ -4,8 +4,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Nosso casamento</title>
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=convites2">
 <body id="inicio">
+<section id="gate" class="hero"><div class="eyebrow">Convite pessoal</div><h2>Seja bem-vindo</h2><p role="status">Abra o link completo que você recebeu dos noivos.</p><button class="btn" hidden onclick="location.reload()">Tentar novamente</button></section>
+<div id="convite" hidden>
 <header><a href="#inicio" class="logo"></a>
 <nav id="menu"><a href="#inicio">Início</a><a href="#dia">O grande dia</a><a href="#presentes">Lista de presentes</a></nav>
 <a class="btn" href="#presenca">Confirmar presença</a><button aria-label="Menu" aria-controls="menu" aria-expanded="false" id="toggle">☰</button></header>
@@ -19,18 +21,15 @@
 <a class="btn" href="#presenca">Confirmar presença <span>→</span></a>
 </section>
 <section class="clock"><div class="eyebrow" id="faltam">Contagem regressiva</div><div id="tempo"></div></section>
-<div id="demo">Prévia com dados de exemplo · Respostas e reservas são simuladas nesta página.</div>
+
 <section id="dia" class="block">
 <div class="eyebrow">Nosso encontro</div><h2>O grande dia</h2>
-<div class="grid"><div class="details"><h3 id="local"></h3><p id="endereco"></p>
 <p id="quando"></p><p id="traje"></p>
+<div id="bloqueio"><p>O endereço e as rotas ficam disponíveis após a confirmação de presença.</p><a class="btn" href="#presenca">Responder convite</a></div>
+<div class="grid" hidden><div class="details"><h3 id="local"></h3><p id="endereco"></p>
 <div class="row"><a class="btn" id="maps" target="_blank" rel="noopener">Google Maps ↗</a><a class="outline" id="waze" target="_blank" rel="noopener">Waze ↗</a></div></div>
 <iframe title="Mapa do casamento" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe></div>
-<details><summary>Como chegar pela SP-342</summary>
-<ol><li>Siga pela SP-342 em direção a Espírito Santo do Pinhal. No km 177, entre à direita.</li>
-<li>Na primeira rotatória, pegue a primeira saída à esquerda.</li>
-<li>Na segunda rotatória, pegue a segunda saída para a estrada municipal junto ao Residencial Pantanal I.</li>
-<li>Siga cerca de 850 metros e entre na segunda entrada à direita. O portão do Sítio Pantanal fica logo à frente.</li></ol>
+<details hidden><summary>Como chegar</summary><ol></ol>
 <a id="pin" target="_blank" rel="noopener">Ver o local no Google Maps ↗</a></details>
 </section>
 <section id="presentes" class="block">
@@ -41,17 +40,17 @@
 </section>
 <section id="presenca" class="block">
 <div class="eyebrow">Podemos contar com você?</div><h2>Confirmar presença</h2>
-<form id="rsvp">
+<p id="situacao"></p><form id="rsvp">
 <label>Nome completo<input name="nome" required maxlength="100" autocomplete="name" pattern=".*\S.*"></label>
 <fieldset><legend>Você vai comparecer?</legend>
 <label><input type="radio" name="vai" value="Sim" required> Sim, estarei lá</label>
 <label><input type="radio" name="vai" value="Não"> Não poderei ir</label></fieldset>
-<label id="acomp">Quem vem com você? (opcional)<span>Se seus filhos, cônjuge, noivo(a) ou namorado(a) também vierem, escreva os nomes separados por vírgula.</span><textarea name="acompanhantes" rows="2" maxlength="400" placeholder="Ex.: Ana, João e Pedro"></textarea></label>
+<label id="acomp">Quem vem com você? (opcional)<span>Se seus filhos, cônjuge, noivo(a) ou namorado(a) também vierem, escreva os nomes separados por vírgula.</span><textarea name="acompanhantes" rows="2" maxlength="400" placeholder="Ex.: Ana, João, Pedro"></textarea></label>
 <label>Observações (opcional)<textarea name="obs" rows="3" maxlength="500" placeholder="Deixe um recado para os noivos"></textarea></label>
-<p>Usaremos os dados para organizar o casamento.</p>
-<button class="btn">Enviar resposta</button><p role="status"></p>
+<p>Cada envio substitui a resposta anterior deste convite. Inclua todos os nomes novamente.</p>
+<button class="btn">Salvar resposta</button><p role="status"></p>
 </form></section>
 </main><footer><a href="#inicio" class="logo"></a></footer>
 <dialog><button id="fechar" aria-label="Fechar">×</button><h3></h3><div id="conteudo"></div></dialog>
-<script src="config.js"></script><script src="visual.js"></script><script src="app.js"></script>
+</div><script src="config.js?v=convites2"></script><script src="visual.js?v=convites2"></script><script src="app.js?v=convites2"></script>
 </body></html>

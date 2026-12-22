@@ -1,31 +1,77 @@
 'use strict'
-const c=casamento, $=s=>document.querySelector(s), demo=!c.api
+const c=casamento, $=s=>document.querySelector(s)
 function el(tag,txt='',cls=''){
   const e=document.createElement(tag)
   e.textContent=txt
   e.className=cls
   return e
 }
+const token=new URLSearchParams(location.hash.slice(1)).get('convite')
+async function call(data){
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),25000)
+ try{
+ const resp=await fetch(c.api,{signal:abort.signal,method:'POST',body:new URLSearchParams({...data,token}),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'})
+ if(!resp.ok)throw Error()
+ const r=await resp.json()
+ if(r.negado){$('#convite').hidden=true;$('#gate').hidden=false;$('#gate p').textContent='Convite inválido ou desativado. Fale com os noivos.';throw Error()}
+ if(!r.ok&&!r.ocupado)throw Error()
+ return r
+ }finally{clearTimeout(timer)}
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#convite='))location.reload()})
+async function abrir(){
+ if(!token||!/^[a-f0-9]{64}$/.test(token))return
+ $('#gate p').textContent='Abrindo seu convite…'
+ if(!c.api){$('#gate p').textContent='Convite em configuração.';return}
+ try{
+ const r=await call({acao:'abrir'})
+ Object.assign(c,r.info)
+ iniciar(r)
+ $('#gate').hidden=true;$('#convite').hidden=false
+ }catch{if($('#gate p').textContent.startsWith('Abrindo')){$('#gate p').textContent='Não foi possível abrir o convite.';$('#gate button').hidden=false}}
+}
+abrir()
+function iniciar(inicial){
+ document.addEventListener('click',e=>{
+ const a=e.target.closest('a[href^="#"]')
+ if(a){e.preventDefault();$(a.getAttribute('href'))?.scrollIntoView()}
+ })
 if(visual.capa)c.capa=visual.capa
 for(const p of c.presentes)Object.assign(p,visual.itens[p.id]||{})
-if(c.capa)$('.hero').style.background='linear-gradient(#fcfaf4da,#fcfaf49c 56%,#fcfaf410),center/cover url("'+c.capa+'")'
-$('#pin').href=c.linkMaps
+if(c.capa)$('#convite .hero').style.background='linear-gradient(#fcfaf4da,#fcfaf49c 56%,#fcfaf410),center/cover url("'+c.capa+'")'
+
 document.title=c.noivos.join(' & ')
 document.querySelectorAll('.logo').forEach(a=>a.textContent=c.noivos.map(n=>n[0]).join(' & '))
 $('h1').append(c.noivos[0],el('em',' & '),c.noivos[1])
-$('#demo').hidden=!demo
+
 $('#toggle').onclick=()=>$('#toggle').setAttribute('aria-expanded',$('nav').classList.toggle('open'))
 $('header').addEventListener('click',e=>{if(e.target.closest('a')&&$('nav').classList.contains('open'))$('#toggle').click()})
 const date=new Date(c.data)
 const fmt=o=>date.toLocaleString('pt-BR',{timeZone:c.fuso,...o})
 $('#data').textContent=fmt({dateStyle:'long'})
 $('#quando').textContent=fmt({dateStyle:'full'})+' às '+fmt({timeStyle:'short'})
-for(const k of ['cidade','local','endereco']) $('#'+k).textContent=c[k]
 $('#traje').textContent='Traje sugerido · '+c.traje
-const destino=encodeURIComponent(c.coordenadas||c.endereco)
+function atualizar(r){
+ $('#situacao').textContent='Resposta atual: '+r.estado
+ const l=r.destino
+ $('.grid').hidden=$('details').hidden=!l
+ $('#bloqueio').hidden=!!l
+ $('#cidade').textContent=l?l.cidade:''
+ for(const k of ['local','endereco'])$('#'+k).textContent=l?l[k]:''
+ $('ol').replaceChildren(...(l?l.passos:[]).map(t=>el('li',t)))
+ if(!l){
+ $('iframe').removeAttribute('src')
+ for(const k of ['pin','maps','waze'])$('#'+k).removeAttribute('href')
+ return
+ }
+ $('#pin').href=l.linkMaps
+const destino=encodeURIComponent(l.coordenadas||l.endereco)
 $('#maps').href='https://www.google.com/maps/dir/?api=1&destination='+destino
-$('#waze').href='https://waze.com/ul?'+(c.coordenadas?'ll=':'q=')+destino+'&navigate=yes'
-$('iframe').src=c.mapa||'https://www.google.com/maps?q='+destino+'&output=embed'
+$('#waze').href='https://waze.com/ul?'+(l.coordenadas?'ll=':'q=')+destino+'&navigate=yes'
+$('iframe').src=l.mapa||'https://www.google.com/maps?q='+destino+'&output=embed'
+}
+atualizar(inicial)
 function tick(){
  const t=Math.floor((date-Date.now())/1000)
  if(t<=0){$('#faltam').textContent='Com carinho, '+document.title;$('#tempo').hidden=true;return}
@@ -50,16 +96,7 @@ $('#pix').onclick=()=>{
  }
  show('Presentear via Pix',el('p','Confira o nome no aplicativo do banco antes de enviar o Pix para '+c.titular+'.'),el('strong',c.pix),el('p'),copy,msg)
 }
-let reserved=[],ready=demo
-async function call(data){
- if(demo)return {ok:true,ids:reserved}
- const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),25000)
- try{
- const resp=await fetch(c.api+(data?'':'?t='+Date.now()),{signal:abort.signal,...(data?{method:'POST',body:new URLSearchParams(data)}:{})})
- if(!resp.ok)throw Error()
- return await resp.json()
- }finally{clearTimeout(timer)}
-}
+let reserved=inicial.ids,ready=true
 function loja(p){
  if(!p.loja.startsWith('https://'))return el('small','Link em breve')
  const a=el('a','Ver na loja ↗');a.href=p.loja;a.target='_blank';a.rel='noopener noreferrer';return a
@@ -78,10 +115,10 @@ function render(){
  }))
 }
 async function refresh(){
- if(demo)return
+
  $('#status').textContent='Consultando reservas…'
  try{
- const r=await call()
+ const r=await call({acao:'abrir'})
  if(!r.ok||!Array.isArray(r.ids))throw Error()
  reserved=r.ids;ready=true;$('#status').textContent=''
  }catch{
@@ -94,7 +131,7 @@ async function refresh(){
 function reserve(p){
  const f=el('form')
  f.innerHTML='<label>Seu nome<input name="nome" required maxlength="100" pattern=".*\\S.*"></label><button class="btn">Confirmar reserva</button><span role="status"></span>'
- show(p.nome,el('p',demo?'Simulação de reserva.':'A reserva evita compras repetidas. Para cancelar, avise os noivos.'),f)
+ show(p.nome,el('p','A reserva evita compras repetidas. Para cancelar, avise os noivos.'),f)
  f.onsubmit=async e=>{
   e.preventDefault()
   const b=f.querySelector('button'),m=f.querySelector('span')
@@ -103,12 +140,12 @@ function reserve(p){
    const r=await call({acao:'reserva',id:p.id,nome:f.nome.value})
    if(!r.ok&&!r.ocupado)throw Error()
    reserved.push(p.id);render()
-   f.replaceChildren(el('p',r.ocupado?'Outra pessoa já reservou este item.':demo?'Reserva simulada nesta página.':'Reserva confirmada! A compra é feita separadamente.'))
+   f.replaceChildren(el('p',r.ocupado?'Outra pessoa já reservou este item.':'Reserva confirmada! A compra é feita separadamente.'))
    if(r.ok)f.append(loja(p))
   }catch{m.textContent='Não foi possível confirmar. Consulte os noivos antes de comprar.';refresh()}
  }
 }
-render();refresh()
+render()
 const form=$('#rsvp')
 function guests(){
  const no=form.vai.value!=='Sim'
@@ -124,7 +161,11 @@ form.onsubmit=async e=>{
  const r=await call({acao:'rsvp',...Object.fromEntries(new FormData(form))})
  if(!r.ok)throw Error()
  form.reset();guests()
- m.textContent=demo?'Resposta simulada. Nenhum dado foi enviado.':'Obrigado! Sua resposta foi registrada.'
+ atualizar(r)
+ m.textContent='Resposta registrada. '
+ if(r.destino){const a=el('a','Ver localização e rotas →','btn');a.href='#dia';m.append(a);$('#dia').scrollIntoView()}
  }catch{m.textContent='Não foi possível confirmar o envio. Confira com os noivos antes de reenviar.'}
  finally{b.disabled=false}
+}
+
 }
