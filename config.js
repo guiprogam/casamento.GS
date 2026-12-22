@@ -13,7 +13,7 @@ const casamento = {
   traje: "Esporte fino",
   pix: "",
   titular: "",
-  api: "", // URL /exec do Apps Script
+  api: "https://script.google.com/macros/s/AKfycbwG6LhpCwwNBSpDltSXXUFk1X8yOyK0S6k31UepFCfcWHV0YOcK6V7dQXQaDIVAYp6atw/exec", 
   presentes: [
     {id:"pratos",nome:"Jogo de pratos",descricao:"Para os almoços de domingo em família.",valor:240,loja:"",foto:""},
     {id:"tacas",nome:"Taças de cristal",descricao:"Um par para celebrar cada conquista.",valor:120,loja:"",foto:""},
